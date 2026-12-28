@@ -1,0 +1,17 @@
+arduino_pin,net,module,pin,function
+VIN,VIN_7V5,U4,OUT+,Regulated external Arduino power
+5V,LOGIC_5V,U2/U3/M1/M2,VCC/VIN/ENC_VCC,Logic supply only subject to current budget
+GND,GND,All,GND,Common reference
+A4,I2C_SDA,U3,SDA,I2C data
+A5,I2C_SCL,U3,SCL,I2C clock
+D2,ENC_L_A,M1,A,Left encoder channel A interrupt
+D11,ENC_L_B,M1,B,Left encoder channel B
+D3,ENC_R_A,M2,A,Right encoder channel A interrupt
+D12,ENC_R_B,M2,B,Right encoder channel B
+D4,MOTOR_EN,U2,STBY,Active high enable with external pulldown
+D5,PWM_L,U2,PWMA,Left motor PWM
+D7,DIR_L1,U2,AIN1,Left motor direction 1
+D8,DIR_L2,U2,AIN2,Left motor direction 2
+D6,PWM_R,U2,PWMB,Right motor PWM
+D9,DIR_R1,U2,BIN1,Right motor direction 1
+D10,DIR_R2,U2,BIN2,Right motor direction 2

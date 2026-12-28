@@ -1,0 +1,1 @@
+(sym_lib_table (version 7) (lib (name "RobotModules")(type "KiCad")(uri "${KIPRJMOD}/RobotModules.kicad_sym")(options "")(descr "Robot module-level symbols")))
