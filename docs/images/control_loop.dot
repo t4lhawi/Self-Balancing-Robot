@@ -1,0 +1,15 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=.25, nodesep=.35, ranksep=.4, label="Embedded feedback · 10 ms target period", labelloc=t, fontsize=21,fontname="Helvetica"];
+ node [shape=box,style="rounded,filled",fillcolor="#eff6ff",color="#50759d",fontname="Helvetica",fontsize=13,margin=".15,.1",fontcolor="#18334d"];
+ edge [color="#52657a",fontname="Helvetica",fontsize=11,arrowsize=.7];
+ sensor [label="IMU + wheel encoders"];
+ state [label="Estimate raw state\nPitch · gyro Y · encoder position · velocity"];
+ safe [label="Ready, armed, fresh\nand within limits?",shape=diamond,style=filled,fillcolor="#fff3df",color="#b89457"];
+ actor [label="PPO actor\nNormalize → MLP → clip"];
+ valid [label="Output finite and\ncommand permitted?",shape=diamond,style=filled,fillcolor="#fff3df",color="#b89457"];
+ motor [label="H-bridge + motors\nSigned PWM to both wheels",fillcolor="#e9f7ee",color="#609575"];
+ robot [label="Robot motion",fillcolor="#e9f7ee",color="#609575"];
+ fault [label="Disable STBY\nLatch fault if required",fillcolor="#fce8e6",color="#b95752"];
+ sensor -> state -> safe; safe -> actor [label="yes"]; actor -> valid; valid -> motor [label="yes"]; motor -> robot; robot -> sensor [label="feedback",constraint=false]; safe -> fault [label="no"]; valid -> fault [label="no"];
+ {rank=same; actor;fault}
+}

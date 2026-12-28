@@ -1,0 +1,20 @@
+digraph G {
+ graph [rankdir=TB, bgcolor="white", pad=.25, nodesep=.3, ranksep=.46, fontname="Helvetica", label="Simulation-to-real development", labelloc=t, fontsize=22];
+ node [shape=box, style="rounded,filled", fillcolor="#eff6ff", color="#50759d", fontname="Helvetica", fontsize=13, margin=".18,.12", fontcolor="#18334d"];
+ edge [color="#52657a", fontname="Helvetica", fontsize=11, fontcolor="#52657a", arrowsize=.75];
+ subgraph cluster_pc { label="Computer · Python"; fontname="Helvetica"; color="#a9c0d9"; style=rounded;
+ notebooks [label="Learning notebooks\nQ-learning → CartPole PPO → robot PPO"];
+ sim [label="Gymnasium + PyBullet\nURDF, observations, rewards"];
+ train [label="PPO training\nActor + critic"];
+ eval [label="Held-out evaluation\nNominal + randomized"];
+ export [label="Export and parity tests\nSB3 → NumPy → C++"];
+ notebooks -> sim; sim -> train [label="observations, reward"]; train -> sim [label="actions", constraint=false]; train -> eval; eval -> export;
+ }
+ subgraph cluster_arduino { label="Arduino Uno · PlatformIO / C++"; fontname="Helvetica"; color="#9ac7aa"; style=rounded;
+ actor [label="Generated actor\nFloat32 weights in flash", fillcolor="#e9f7ee",color="#609575"];
+ loop [label="100 Hz target control loop\nSensor fusion · inference · safety",fillcolor="#e9f7ee",color="#609575"];
+ actor -> loop;
+ }
+ robot [label="Physical robot\nIMU · encoders · driver · wheels", fillcolor="#fff3df",color="#b89457"];
+ export -> actor [label="model_weights.h"]; loop -> robot [label="motor commands"]; robot -> loop [label="sensor feedback",constraint=false];
+}

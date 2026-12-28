@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="510" viewBox="0 0 780 510" font-family="Arial, Helvetica, sans-serif">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8Z" fill="#345675"/></marker><marker id="red" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8Z" fill="#ae5944"/></marker></defs>
+<rect width="780" height="510" fill="#fff"/>
+<text x="38" y="38" font-size="23" font-weight="bold" fill="#18334d">Planar inverted pendulum</text>
+<text x="38" y="63" font-size="15" fill="#52657a">X–Z side view; positive pitch about +Y (into the page)</text>
+<path d="M70 431 H710" stroke="#8595a5" stroke-width="3"/>
+<path d="M128 384 V107 M128 384 H690" stroke="#345675" stroke-width="1.8" marker-end="url(#arrow)"/>
+<text x="108" y="103" font-size="19" fill="#345675">Z</text><text x="692" y="378" font-size="19" fill="#345675">X</text>
+<circle cx="334" cy="384" r="47" fill="#e5eaf0" stroke="#345675" stroke-width="3"/>
+<circle cx="334" cy="384" r="6" fill="#345675"/>
+<line x1="334" y1="384" x2="334" y2="106" stroke="#9daab7" stroke-width="2" stroke-dasharray="7 5"/>
+<g transform="rotate(19 334 384)">
+<rect x="285" y="141" width="98" height="244" rx="8" fill="#d7e8f8" stroke="#50759d" stroke-width="2.5" fill-opacity=".8"/>
+<path d="M334 384 V215" stroke="#345675" stroke-width="2" stroke-dasharray="5 4"/>
+<path d="M350 374 V219" stroke="#345675" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<circle cx="334" cy="215" r="7" fill="#ae5944"/>
+<text x="360" y="300" font-size="18" fill="#345675">l</text>
+</g>
+<path d="M334 276 A108 108 0 0 1 369 282" fill="none" stroke="#ae5944" stroke-width="2.5" marker-end="url(#red)"/>
+<text x="345" y="266" font-size="21" fill="#ae5944">θ</text>
+<path d="M389 224 L500 194" stroke="#ae5944" stroke-width="1.5"/>
+<text x="507" y="191" font-size="16" fill="#18334d">Chassis COM (m)</text>
+<path d="M389 224 V269" stroke="#ae5944" stroke-width="2" marker-end="url(#red)"/>
+<text x="400" y="262" font-size="15" fill="#ae5944">mg</text>
+<path d="M334 384 H383" stroke="#345675" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="356" y="376" font-size="17" fill="#345675">r</text>
+<path d="M295 356 A48 48 0 0 1 369 351" stroke="#ae5944" fill="none" stroke-width="2" marker-end="url(#red)"/>
+<text x="274" y="337" font-size="17" fill="#ae5944">+φ</text>
+<text x="401" y="410" font-size="15" fill="#18334d">Axle and wheel pair</text>
+<path d="M128 455 H334" stroke="#345675" stroke-width="1.5" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+<path d="M128 438 V463 M334 438 V463" stroke="#8595a5" stroke-width="1.2"/>
+<text x="223" y="480" font-size="19" fill="#345675">x</text>
+<text x="512" y="470" font-size="14" fill="#52657a">φ = q + θ (relative references)</text>
+</svg>

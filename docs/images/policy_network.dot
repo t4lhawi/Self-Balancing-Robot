@@ -1,0 +1,12 @@
+digraph G {
+ graph [rankdir=LR,bgcolor="white",pad=.25,nodesep=.2,ranksep=.35,fontname="Helvetica",label="Deterministic PPO actor",labelloc=t,fontsize=22];
+ node [shape=box,style="rounded,filled",fillcolor="#eff6ff",color="#50759d",fontname="Helvetica",fontsize=13,margin=".14,.12",fontcolor="#18334d"];
+ edge [color="#52657a",arrowsize=.7];
+ raw [label="Raw state (4)\nθ, ωy, xe, ve"];
+ scale [label="Scale + clip\n[-10, 10]"];
+ h1 [label="Dense (8)\ntanh"];
+ h2 [label="Dense (8)\ntanh"];
+ mean [label="Dense (1)\nLinear mean"];
+ out [label="Clip [-1, 1]\nShared action u",fillcolor="#e9f7ee",color="#609575"];
+ raw -> scale -> h1 -> h2 -> mean -> out;
+}
