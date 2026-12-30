@@ -1,108 +1,54 @@
-# System Architecture
+# System architecture
 
-**Project:** Self-Balancing-Robot-RL  
-**Revision:** V1 — simulation-first prototype
+[Project overview](../README.md) / Architecture / [Mathematical model](mathematical_model.md) / [Policy interface](policy_interface.md)
 
-## 1. Objective
+**Design stage.** The notebooks, diagrams and firmware skeleton are available.
+The simulation, training and export folders contain placeholders. The
+[robot notebook](../notebooks/02_robot_training.ipynb) depends on modules
+that still need to be written. The [firmware skeleton](../firmware/src/main.cpp)
+has empty setup and loop functions and references a missing model header.
 
-Build a two-wheel robot that learns to balance using reinforcement learning (RL).
-Train a Proximal Policy Optimization (PPO) agent on a computer, then deploy its
-small neural-network actor to an Arduino Uno using C++ and PlatformIO.
+## Start with the falling robot
 
-The primary balancing controller is RL, not PID. A separate safety layer
-disables the motors when conditions are unsafe; it does not compute balancing
-commands. PID may later serve as an optional experimental baseline.
+The first experiment needs only a model, an initial lean and a way to plot
+motion. Use the [planar equations](mathematical_model.md) to predict which
+way the body and axle will move. Repeat with the opposite lean. Record the
+initial conditions and both trajectories under [simulation experiments](../experiments/simulation/).
 
-## 2. Overall architecture
+Keep the physical state separate from the measurements a controller can
+use. For example, the simulator can track the axle in world coordinates,
+while a wheel encoder reports rotation relative to the chassis. Recording
+both makes it possible to check the conversion before training.
 
-![Training and deployment architecture](images/system_architecture.svg)
+## Planned system
 
-| Layer | Responsibility | Technology |
+![Proposed path from simulation through training to the physical robot](images/system_architecture.svg)
+
+The computer will run experiments and train the controller. The Arduino
+will use the trained actor to choose a motor command from sensor readings.
+The diagram shows the intended destination. Each stage can be tested separately.
+
+| Stage | What to build | How to check it |
 |---|---|---|
-| Learning | Understand Q-learning, PPO and robot training | Python, Jupyter |
-| Simulation | Model body, wheels, contact and motor torque | PyBullet, URDF, Gymnasium |
-| Training | Learn and evaluate the policy on a computer | Stable-Baselines3, PyTorch |
-| Deployment | Extract the actor and verify numerical equivalence | Python, NumPy, C++ |
-| Firmware | Read sensors, infer action, drive motors and check safety | Arduino Uno, PlatformIO |
-| Hardware | Physical robot, motor driver, sensing and power | CAD, KiCad, DC gearmotors |
+| Dynamics | Model the body, wheels and motor response in [simulation](../simulation/) | Compare initial acceleration with the planar equations |
+| Observations | Define units, signs and scaling in [policy](../policy/) | Reproduce the [worked input example](policy_interface.md#2-inputs) |
+| Feedback | Try a PID or LQR controller | Plot recovery from the same positive and negative leans |
+| Learning | Explore [CartPole](../notebooks/01_cartpole_ppo.ipynb), then train PPO in [training](../training/) | Compare PPO and the baseline on identical held-out trials |
+| Export | Translate the actor into C++ in [deployment](../deployment/) | Compare Python and C++ outputs for the same inputs |
+| Firmware | Connect sensor estimation, inference and driver control in [firmware](../firmware/) | Measure the complete cycle and test fault handling |
 
-Training is computationally expensive and takes place off-device. The Uno performs
-only sensor processing, deterministic inference and actuation. It does not run
-PyTorch, backpropagation, PPO updates or an online replay buffer.
+Save repeatable checks in [tests](../tests/). For every comparison, record
+the model parameters, controller version, start angles, random seeds and
+trial duration. Report falls alongside pitch error and wheel travel so that
+a short failed trial cannot look better just because it ended early.
 
-## 3. Repository organization
+## Hardware concept
 
-The agreed target layout follows below. Paths marked by their purpose are
-planned interfaces; not every file has been implemented.
+![Preliminary three-deck robot concept](images/robot-cad.png)
 
-```text
-Self-Balancing-Robot-RL/
-├── notebooks/
-│   ├── 01_q_learning.ipynb
-│   ├── 02_cartpole_ppo.ipynb
-│   └── 03_robot_training.ipynb
-├── simulation/
-│   ├── __init__.py
-│   ├── models/robot.urdf
-│   ├── environments/
-│   │   ├── __init__.py
-│   │   └── balancing_env.py
-│   ├── physics.py
-│   └── visualize.py
-├── training/
-│   ├── train.py
-│   ├── evaluate.py
-│   ├── configs/ppo.yaml
-│   ├── checkpoints/
-│   └── logs/
-├── deployment/
-│   ├── export_policy.py
-│   ├── verify_policy.py
-│   └── quantize.py
-├── firmware/
-│   ├── platformio.ini
-│   ├── include/
-│   ├── src/
-│   ├── lib/
-│   └── test/
-├── hardware/
-│   ├── schematics/
-│   ├── mechanical/
-│   └── BOM.md
-├── experiments/
-│   ├── simulation/
-│   └── real_robot/
-├── docs/
-│   ├── architecture.md
-│   ├── mathematical_model.md
-│   ├── policy_interface.md
-│   └── images/
-├── requirements.txt
-├── .gitignore
-├── LICENSE
-└── README.md
-```
-
-### Current prototype versus target
-
-The simplified notebook package already contains
-`simulation/robot_env.py`, `simulation/robot.urdf`,
-`deployment/export_policy.py` and a minimal firmware inference benchmark.
-Notebook 03 currently writes checkpoints to `artifacts/robot_ppo/`.
-When refactoring to the target structure, update imports, URDF paths and checkpoint
-paths together. Move shared training/evaluation logic into scripts rather than
-maintaining two independent implementations.
-
-Keep quantization optional: first verify float32 inference and measure actual
-timing and memory on the Uno. A generated header must correspond to a specific
-evaluated checkpoint, not a placeholder model.
-
-## 4. Hardware architecture
-
-![V1 mechanical CAD concept](images/robot-cad.png)
-
-The V1 CAD and schematic packages define a preliminary configuration, not a
-validated production design.
+The [hardware folders](../hardware/) are reserved for future CAD and
+schematics. The image is a design reference. Component choices and dimensions
+still need to be checked against the physical build.
 
 | Component | Proposed V1 choice | Responsibility |
 |---|---|---|
@@ -114,86 +60,35 @@ validated production design.
 | Chassis | Three-deck mechanical concept | Component attachment |
 | Power | Protected, appropriately rated battery and regulator | Logic and motor supply |
 
-Arduino logic and motor power share a common reference; motor supply does not
-come from the Uno 5 V pin. The preliminary schematic uses regulated 7.5 V at
-VIN, independent motor power cutoff, and a standby pull-down. Validate the
-actual power budget, battery protection, voltages, motor stall current, motor
-driver thermal/current ratings and I/O voltage compatibility before procurement
-or energizing anything. Do not assume every MPU6050 breakout is 5 V compatible.
-The module and connector pinout must match the schematic.
+Before selecting parts, document motor stall current, driver limits, power
+requirements and sensor voltage compatibility. Record measured mass, wheel
+radius and center of mass alongside the model assumptions.
 
-The V1 pin mapping is documented in
-`hardware/schematics/pin_mapping.csv`; the CAD measurements template is
-`hardware/mechanical/measurement_template.json`. The motor mounts, mass
-distribution and electrical choices may change once the actual components are
-selected.
-
-## 5. Runtime control loop
+## Planned control loop
 
 ![Embedded feedback loop](images/control_loop.svg)
 
-Target schedule: 100 Hz (one update every 10 ms). This is a design target,
-not a measured timing result. Each update:
+The goal is one update every 10 ms (100 Hz). Timing remains unmeasured.
 
 1. Read timestamped IMU and encoder data.
 2. Estimate pitch, pitch rate, relative wheel displacement and velocity.
 3. Check readiness, sensor validity, timing and safety limits.
 4. Run the deterministic actor using four raw SI-valued inputs.
 5. Convert its signed continuous action to shared wheel commands.
-6. Apply commands only if armed and safe; log measurements at a lower rate.
+6. Apply commands only if armed and safe. Log measurements at a lower rate.
 
 Read the IMU and encoder feedback without blocking the real-time loop
 unnecessarily. Measure worst-case execution time including communication,
 interrupts and inference. A missed deadline or stale sensor must not leave an
 old motor command active indefinitely. See [policy interface](policy_interface.md).
 
-## 6. Learning and experiment workflow
+## Before physical trials
 
-| Stage | Work | Acceptance gate |
-|---|---|---|
-| 01 | Tabular Q-learning on FrozenLake | Explain state, action, reward, exploration and Q update |
-| 02 | PPO on CartPole | Train and evaluate on separate episodes |
-| 03 | PPO on two-wheel PyBullet robot | Evaluate nominal and randomized dynamics; compare zero-action baseline |
-| 04 | Refactor and reproduce | Seeded scripts, recorded config and held-out evaluation |
-| 05 | Export actor | SB3, NumPy and native C++ parity |
-| 06 | Hardware measurements | Update model parameters and test motor/encoder signs |
-| 07 | Embedded integration | Verify timing, memory, safe shutdown and sensor behavior |
-| 08 | Sim-to-real testing | Supported low-energy tests, then supervised free balancing |
-
-For each policy save: code revision, dependency versions, config, random seeds,
-checkpoint identifier, normalization constants, reward definition, evaluation
-metrics and raw logs. Keep large generated artifacts out of Git unless
-deliberately versioned using appropriate storage. Commit scripts and configs.
-
-Suggested evaluation metrics: survival time, fraction of full episodes, pitch
-RMS and peak, relative displacement, command effort, and failure reason.
-Evaluate deterministic policies on fixed held-out seeds and report variability,
-not only the best run. A completed smoke test is not evidence of a learned
-balancing policy.
-
-## 7. Safety and integration checkpoints
-
-- Calibrate the IMU with motors disabled; verify axis and unit conventions.
-- Verify encoder counting direction and resolution, and motor sign with the
-  robot mechanically supported and wheels clear.
-- Confirm the motor-off state at power-up, reset, loss of sensor data and fault.
-- Verify the independent physical motor power cutoff before balancing tests.
-- Keep the robot supported for initial closed-loop tests; restrict command
-  authority and use conservative, experimentally validated limits.
-- Stop tests if current, temperature, supply voltage, timing or behavior is
-  abnormal. Investigate before rearming.
-- Match simulator and physical motor behavior, particularly braking/coasting,
-  speed-dependent torque, dead zone and latency.
-
-## 8. Status
-
-The existing assets establish the educational notebooks, a simulation
-prototype, CAD concept, and a schematic design. The full training run,
-physical component validation, Uno runtime measurements and successful
-real-world balancing are not yet established.
-
-Further reading: [mathematical model](mathematical_model.md) ·
-[policy interface](policy_interface.md).
+Verify sensor signs, calibration, driver disable behavior and the independent
+motor cutoff with the robot supported. Test stale readings and missed
+deadlines. Record the results in [physical experiments](../experiments/real_robot/).
+The [proposed fault states](policy_interface.md#7-safety-state-machine)
+describe behavior that still needs implementation and testing.
 
 ### References
 

@@ -1,29 +1,101 @@
-# ---------- Python ----------
+# Python environments and local configuration
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+!.env.sample
+.python-version.local
+
+# Python bytecode, packaging and test tools
 __pycache__/
 *.py[cod]
-*.so
 *.egg-info/
+.eggs/
 build/
 dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 
-# ---------- Virtual environments ----------
-venv/
-.venv/
-env/
-ENV/
-
-# ---------- Jupyter ----------
+# Jupyter
 .ipynb_checkpoints/
+.jupyter/
 
-# ---------- IDE / editor ----------
+# Training runs, model checkpoints and experiment trackers
+/training/checkpoints/*
+!/training/checkpoints/.gitkeep
+/training/logs/*
+!/training/logs/.gitkeep
+runs/
+wandb/
+mlruns/
+events.out.tfevents.*
+*.ckpt
+*.pth
+*.pt
+*.onnx
+artifacts/
+
+# Keep curated results and plots outside these generated directories
+/experiments/*/raw/*
+!/experiments/*/raw/.gitkeep
+/experiments/*/recordings/*
+!/experiments/*/recordings/.gitkeep
+*.log
+
+# Policy export, PlatformIO and native builds
+/firmware/include/model_weights.h
+.pio/
+.pioenvs/
+.piolibdeps/
+compile_commands.json
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+*.o
+*.obj.d
+*.elf
+*.hex
+*.eep
+*.exe
+*.pdb
+*.so
+*.dll
+*.dylib
+
+# KiCad local state, backups and CAD recovery files
+*.kicad_prl
+*.kicad_pcb-bak
+*.kicad_sch-bak
+*.sch-bak
+*.brd-bak
+*.pro-bak
+/hardware/schematics/**/*-backups/
+_autosave-*
+~*.lck
+fp-info-cache
+*.FCStd[0-9]*
+*.FCBak
+*.dwl
+*.dwl2
+/hardware/**/*.bak
+
+# Editors, temporary files and OS metadata
 .vscode/
 .idea/
+.vs/
 *.swp
-
-# ---------- OS files ----------
+*.swo
+*~
+*.tmp
 .DS_Store
 Thumbs.db
-
-# ---------- Logs & temp ----------
-*.log
-*.tmp
+Desktop.ini

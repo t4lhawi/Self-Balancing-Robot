@@ -9,7 +9,7 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 634)">
 <title>G</title>
 <polygon fill="white" stroke="transparent" points="-18,18 -18,-634 481,-634 481,18 -18,18"/>
-<text text-anchor="middle" x="231.5" y="-595.2" font-family="Helvetica,sans-Serif" font-size="21.00">Embedded feedback · 10 ms target period</text>
+<text text-anchor="middle" x="231.5" y="-595.2" font-family="Helvetica,sans-Serif" font-size="21.00">Planned feedback loop (10 ms target)</text>
 <!-- sensor -->
 <g id="node1" class="node">
 <title>sensor</title>

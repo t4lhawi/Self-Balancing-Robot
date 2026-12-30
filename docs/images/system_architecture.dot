@@ -1,9 +1,9 @@
 digraph G {
- graph [rankdir=TB, bgcolor="white", pad=.25, nodesep=.3, ranksep=.46, fontname="Helvetica", label="Simulation-to-real development", labelloc=t, fontsize=22];
+ graph [rankdir=TB, bgcolor="white", pad=.25, nodesep=.3, ranksep=.46, fontname="Helvetica", label="Planned robot architecture", labelloc=t, fontsize=22];
  node [shape=box, style="rounded,filled", fillcolor="#eff6ff", color="#50759d", fontname="Helvetica", fontsize=13, margin=".18,.12", fontcolor="#18334d"];
  edge [color="#52657a", fontname="Helvetica", fontsize=11, fontcolor="#52657a", arrowsize=.75];
  subgraph cluster_pc { label="Computer · Python"; fontname="Helvetica"; color="#a9c0d9"; style=rounded;
- notebooks [label="Learning notebooks\nQ-learning → CartPole PPO → robot PPO"];
+ notebooks [label="Learning notebooks\nCartPole PPO → robot PPO"];
  sim [label="Gymnasium + PyBullet\nURDF, observations, rewards"];
  train [label="PPO training\nActor + critic"];
  eval [label="Held-out evaluation\nNominal + randomized"];

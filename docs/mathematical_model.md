@@ -1,14 +1,23 @@
 # Mathematical Model
 
-**Revision:** V1 — planar analytical model and PyBullet implementation
+[Project overview](../README.md) / [Architecture](architecture.md) / Mathematical model / [Policy interface](policy_interface.md)
+
+**Learning notes.** Sections 1 through 5 cover the first experiment. The
+remaining sections propose a simulator and sensor model for later work.
+All dimensions, motor constants and reward weights are starting assumptions.
+
+**First question:** If the body leans forward from rest and the motors exert
+no torque, which way does the axle move? Sketch the answer before reading
+the linearized equations in section 5.
 
 ## 1. Coordinate system and assumptions
 
 The robot is represented as a rigid inverted pendulum supported by two driven
 wheels on a horizontal surface. The analytical model describes symmetric,
 straight-line motion (no yaw or roll), ideal rolling without slip, rigid parts,
-and negligible external friction. The PyBullet model includes 3D contact and
-joint damping, so the analytical model is an approximation, not its exact solver.
+and negligible external friction. A future PyBullet model may add
+3D contact and joint damping. Compare its motion with this simpler model
+under matching assumptions.
 
 ![Planar coordinate convention](images/planar_model.svg)
 
@@ -35,12 +44,10 @@ joint damping, so the analytical model is an approximation, not its exact solver
 | q_L, q_R | Wheel angle relative to chassis | rad | — |
 | τ_L, τ_R | Joint-side motor torque | N·m | — |
 
-The URDF uses a 140 × 180 × 220 mm chassis box with its center at 100 mm
-above the axle, a 210 mm nominal wheel-center track and 25 mm wheel widths.
-The model's total nominal mass is 0.76 kg. These are simulation assumptions,
-not measurements from a finished robot. Update the URDF inertia, mass, geometry
-and motor parameters after measuring the real build. See the mechanical
-measurement template.
+For a first simulation, consider a 140 x 180 x 220 mm chassis box centered
+100 mm above the axle, a 210 mm wheel-center track and 25 mm wheel widths.
+The assumed total mass is 0.76 kg. Replace these values with measurements
+and recompute the inertias when a physical design is available.
 
 ## 3. Wheel encoders and true displacement
 
@@ -58,14 +65,13 @@ $$
 x-x_0 = r[(q-q_0)+(\theta-\theta_0)].
 $$
 
-The current environment deliberately observes the relative wheel proxy:
+The proposed policy uses two quantities derived from encoder readings.
 
 $$
 x_e=r(q-q_0),\qquad v_e=r\dot q.
 $$
 
-In the simulation, wheel joints are reset to zero; on hardware, reset the
-encoder reference before each armed run. Under ideal rolling,
+Use the initial wheel angles as the reference for each trial. Under ideal rolling,
 
 $$
 \dot x=v_e+r\dot\theta.
@@ -144,15 +150,28 @@ $$
 For the analytical state $X=[x,\dot x,\theta,\dot\theta]^T$ and torque
 input $\tau_\Sigma$, these define a linear state-space system
 $\dot X=AX+B\tau_\Sigma$. Its open-loop pitch acceleration is proportional
-to positive pitch when torque is zero. This is a useful sanity check for
-the simulator, not the controller used in this project.
+to positive pitch when torque is zero. Use this result to check a future simulator.
 
-## 6. RL environment
+### First experiment
 
-The PyBullet prototype implements a sampled feedback problem with four
-observations and a single continuous action. The complete 3D simulator state
-is richer than these observations; noise, unobserved dynamics and the previous
-action in the reward mean the four inputs need not be a fully Markov state.
+1. Start at $x=0$, $\theta=+0.05$ rad and zero velocities. Set both motor torques to zero.
+2. With the nominal parameters, $\Delta=0.004212$. The linear model predicts
+   $\ddot\theta\approx+5.87$ rad/s² and $\ddot x\approx-0.42$ m/s².
+   The body falls forward while the axle initially moves backward.
+3. Repeat at $-0.05$ rad. Both initial accelerations should reverse sign.
+   Plot the two pitch traces and the two axle traces against time.
+4. Halve the integration step and compare the early trajectories. Check
+   the signs and units if the result changes substantially.
+
+Zero torque isolates gravity. For a second trial, set the **command** to
+zero with the motor model in section 6.2 enabled. Once the wheels spin,
+that model applies braking torque. Label the two trials separately.
+
+## 6. Proposed reinforcement learning environment
+
+A future simulator could expose four observations and one continuous action.
+Noise, hidden dynamics and the previous action in the reward mean that the
+four inputs may omit information needed to predict the next transition.
 
 ### 6.1 Observation
 
@@ -167,7 +186,7 @@ values using the constants in [policy_interface.md](policy_interface.md).
 ### 6.2 Action and motor model
 
 The PPO action $u\in[-1,1]$ controls both wheels identically.
-At each physics substep, the prototype computes each wheel's torque:
+A candidate model for each wheel at each physics substep is
 
 $$
 \tau_i=0.24\,k_m\,\operatorname{clip}
@@ -181,12 +200,12 @@ speed. In particular, zero action in the model produces speed-dependent
 braking torque. Match the real driver mode and measured motor behavior
 before training the final policy.
 
-The control period is 0.01 s; the simulation performs five 0.002 s physics
-substeps per action. One episode is limited to 1000 actions (10 s).
+Try a 0.01 s control period with five 0.002 s physics substeps per action.
+At that rate, 1000 actions span 10 seconds.
 
 ### 6.3 Reward
 
-The reward uses the true raw simulation observations (without added sensor
+The proposed reward uses the true raw simulation observations (without added sensor
 noise or clipping), scaled as $z=s_{raw}/[0.35,4,0.5,1]$ element-wise:
 
 $$
@@ -196,14 +215,14 @@ R_t=1-&\big(1.5z_0^2+0.12z_1^2+0.15z_2^2+0.08z_3^2\\
 \end{aligned}
 $$
 
-Previous action starts at zero. A terminal failure subtracts 20; a non-finite
+Previous action starts at zero. A terminal failure subtracts 20. A non-finite
 reward is replaced with -100. The reward encourages upright pose, low
 velocity, low drift and smooth control. It is a design choice, not an
 experimentally optimized objective.
 
 ### 6.4 Reset, termination and randomization
 
-| Setting | Prototype value |
+| Setting | Candidate value |
 |---|---|
 | Initial pitch | Uniform from -0.08 to +0.08 rad, optionally overridden |
 | Failure: absolute pitch | Greater than 0.44 rad (~25.2°) |
@@ -264,9 +283,8 @@ Update simulation and document uncertainty before retraining. Compare
 predicted and measured supported tests, then compare held-out randomized
 simulation with real behavior.
 
-The analytical model supports understanding and debugging. The deployed
-balance policy is learned by PPO in simulation, not computed from a PID
-controller or these equations at runtime.
+Use these equations as a reference when debugging the simulation. A future
+PPO controller would use its trained network to select a command at runtime.
 
 ### References
 

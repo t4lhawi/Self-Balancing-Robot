@@ -9,7 +9,7 @@
 <g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 96)">
 <title>G</title>
 <polygon fill="white" stroke="transparent" points="-18,18 -18,-96 753,-96 753,18 -18,18"/>
-<text text-anchor="middle" x="367.5" y="-56.4" font-family="Helvetica,sans-Serif" font-size="22.00">Deterministic PPO actor</text>
+<text text-anchor="middle" x="367.5" y="-56.4" font-family="Helvetica,sans-Serif" font-size="22.00">Proposed PPO actor</text>
 <!-- raw -->
 <g id="node1" class="node">
 <title>raw</title>

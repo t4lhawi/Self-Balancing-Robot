@@ -1,5 +1,5 @@
 digraph G {
- graph [rankdir=LR,bgcolor="white",pad=.25,nodesep=.2,ranksep=.35,fontname="Helvetica",label="Deterministic PPO actor",labelloc=t,fontsize=22];
+ graph [rankdir=LR,bgcolor="white",pad=.25,nodesep=.2,ranksep=.35,fontname="Helvetica",label="Proposed PPO actor",labelloc=t,fontsize=22];
  node [shape=box,style="rounded,filled",fillcolor="#eff6ff",color="#50759d",fontname="Helvetica",fontsize=13,margin=".14,.12",fontcolor="#18334d"];
  edge [color="#52657a",arrowsize=.7];
  raw [label="Raw state (4)\nθ, ωy, xe, ve"];

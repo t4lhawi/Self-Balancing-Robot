@@ -1,18 +1,21 @@
 # Policy Interface
 
-**Revision:** V1 — simulation-to-Arduino contract
+[Project overview](../README.md) / [Architecture](architecture.md) / [Mathematical model](mathematical_model.md) / Policy interface
+
+**Proposed interface.** The policy, exporter and embedded predictor still
+need to be built. This document describes the values they should exchange
+and gives examples to test as each part is implemented.
 
 ## 1. Purpose
 
-This document defines the exact interface between the Python environment,
-trained PPO actor and C++ firmware. Keep it versioned with each policy export.
-Changing input order, signs, units, scales, timing, output interpretation or
-network topology requires a compatibility review, parity tests, and possibly
-retraining.
+A controller trained on a forward lean of 0.07 radians should see the same
+input when a physical sensor reports that lean. Agree on signs, units,
+order and scaling before training. Record the convention with each model
+and repeat the comparison whenever it changes.
 
 ## 2. Inputs
 
-The firmware actor receives a four-element float array in this exact order.
+The planned firmware actor takes a four-element float array in this exact order.
 
 | Index | Quantity | Unit | Scale | Positive direction |
 |---:|---|---|---:|---|
@@ -30,18 +33,28 @@ $$
 s_i=\operatorname{clip}(s_{raw,i}/c_i,-10,10).
 $$
 
-The simulation environment normalizes before passing observations to SB3.
-The generated C++ function normalizes raw sensor-derived values internally.
-**Never normalize twice.** Reject non-finite sensor values before actuation.
+Normalize exactly once on each path. In Python, the environment should
+scale the inputs before calling Stable-Baselines3 (SB3). In C++, the
+predictor should accept raw readings and scale them internally.
 
-Example: raw [0.07, -0.4, 0.10, 0.20] becomes approximately
-[0.20, -0.10, 0.20, 0.20].
+### Worked example
+
+| Quantity | Raw value | Calculation | Network input |
+|---|---:|---:|---:|
+| Pitch | 0.07 rad | 0.07 / 0.35 | 0.20 |
+| Angular velocity | -0.4 rad/s | -0.4 / 4 | -0.10 |
+| Encoder displacement | 0.10 m | 0.10 / 0.5 | 0.20 |
+| Encoder velocity | 0.20 m/s | 0.20 / 1 | 0.20 |
+
+The body leans forward but is rotating back toward upright. The wheels
+are still turning forward relative to the body. Use this example as a
+first test of input order and signs before comparing network outputs.
 
 ## 3. Actor network
 
 ![Policy network](images/policy_network.svg)
 
-The current notebook proposes a compact MLP actor with 4 inputs, hidden layers
+The proposed design uses a compact MLP actor with 4 inputs, hidden layers
 of 8 and 8 neurons, and 1 linear output. During training, PPO learns both an
 actor and a critic. Only the deterministic actor is needed on the Arduino.
 
@@ -54,7 +67,7 @@ $$
 u=\operatorname{clip}(W_3h_2+b_3,-1,1).
 $$
 
-The current SB3 PPO policy uses an unsquashed continuous action distribution.
+This design assumes an unsquashed continuous action distribution.
 Deterministic inference uses the action mean with clipping. **The output is
 linear followed by clipping, not tanh.** Do not export the critic or sample
 the training distribution on the microcontroller.
@@ -76,8 +89,7 @@ the training distribution on the microcontroller.
 | Dense-layer multiplications per inference | 104 |
 | Hidden tanh evaluations | 16 |
 
-The exporter uses AVR PROGMEM for weights and scales. The Uno has limited
-SRAM; the figures above exclude stack, IMU/encoder code, libraries, serial
+Plan to store weights and scales in AVR PROGMEM. These estimates exclude stack, IMU/encoder code, libraries, serial
 buffers and runtime overhead. Measure actual compiled flash and SRAM and
 worst-case inference latency. The 10 ms control period is a target, not a
 demonstrated performance result. Use float32 first; quantize only if required,
@@ -101,7 +113,9 @@ would require a revised controller or interface.
 
 ## 5. Python and C++ contract
 
-Simulation / Stable-Baselines3:
+These examples illustrate the intended calls. They depend on a future environment, trained model and generated header.
+
+### Python simulation
 
 ```python
 obs, info = env.reset()
@@ -109,12 +123,11 @@ action, _ = model.predict(obs, deterministic=True)
 obs, reward, terminated, truncated, info = env.step(action)
 ```
 
-The current exporter generates `firmware/include/model_weights.h` from
-`artifacts/robot_ppo/best_model.zip`. The agreed future layout places
-training outputs under `training/checkpoints/` and should update the
-exporter when paths are migrated.
+### C++ prediction
 
-Firmware signature:
+The future exporter should generate `firmware/include/model_weights.h`
+from an evaluated checkpoint. The current firmware skeleton references
+this header, so it cannot build on its own yet.
 
 ```cpp
 #include "model_weights.h"
@@ -124,9 +137,8 @@ float raw[4] = {pitch_rad, gyro_y_rad_s,
 float action = rl::predict(raw);
 ```
 
-This is an integration snippet, not a complete firmware program. Values above
-must be produced by calibrated sensing. The generated predictor returns NAN
-for non-finite raw values. Validate both raw inputs and output in the caller.
+Reject invalid readings before inference and check the output before
+actuation. Include invalid inputs in tests of the fault handler.
 
 The planned separation in firmware is:
 
@@ -137,10 +149,10 @@ The planned separation in firmware is:
 - safety state machine and deadline monitoring
 - real-time loop and optional low-rate telemetry
 
-## 6. Hardware pin contract
+## 6. Tentative pin assignment
 
-This mapping follows the V1 schematic. Verify the selected breakout modules
-and motor polarities before use.
+This is a planning example. No wiring schematic is currently included.
+Review the mapping against the actual components before use.
 
 | Arduino Uno | Signal |
 |---|---|
@@ -173,58 +185,25 @@ real-world limits based on the final build; the simulation thresholds alone
 are not sufficient. The driver enable and zero-action semantics must be
 tested separately. Do not automatically rearm after a fall.
 
-## 8. Training configuration and export workflow
+## 8. How to check a future export
 
-Current notebook 03 defaults to a smoke-test mode. A full run uses the
-non-smoke configuration (1,000,000 training steps initially) and evaluation
-before export. Initial parameters include gamma 0.995, GAE lambda 0.95,
-learning rate 0.0003, n_steps 1024, batch size 64, 10 epochs, clip range 0.2,
-actor [8,8], critic [32,32]. These are starting hyperparameters, not tuned
-or validated final values.
+1. Save the evaluated checkpoint, code revision, training settings, input
+   conventions, control period and motor mapping together.
+2. Compare deterministic SB3 predictions with an independent NumPy
+   calculation and the compiled C++ predictor. Give each path the same
+   physical measurements, applying scaling at the boundary in section 2.
+3. Include upright rest, the worked example, sign reversals, clipping
+   boundaries and recorded trajectories. Report the largest absolute
+   difference and the input that produced it.
+4. Compare closed-loop trials separately. Matching predictions alone
+   cannot establish that the robot balances.
 
-From the root of the current prototype, with Python dependencies installed:
+## 9. What to measure on the Uno
 
-```bash
-python deployment/export_policy.py
-```
-
-The exporter requires the evaluated checkpoint at its expected path. It
-compares deterministic SB3 outputs against a NumPy reimplementation and
-compiles a native C++ predictor check when a suitable compiler is available.
-
-| Verification | Current exporter tolerance |
-|---|---|
-| NumPy vs SB3 | rtol 1e-5, atol 2e-6 |
-| Native C++ vs SB3 | rtol 1e-5, atol 5e-6 |
-| Samples | 128 seeded raw input vectors |
-
-In addition, test zeros, sign changes, saturation boundaries, non-finite
-inputs and representative logged trajectories. A parity test confirms
-numerical implementation equivalence, not controller stability or deadline
-compliance.
-
-For every release, record checkpoint hash, code revision, training
-configuration, actor topology, observation scales, coordinate conventions,
-motor mapping, control period, parity results and evaluation metrics.
-
-## 9. Embedded verification
-
-After export, build the PlatformIO Uno project:
-
-```bash
-cd firmware
-pio run
-```
-
-Inspect reported flash/SRAM usage. The existing minimal firmware is an
-inference benchmark, not an integrated motor controller. Measure inference
-time and then full-loop timing on the actual Uno. Verify repeated resets,
-driver-off conditions, encoder signs and IMU calibration with the robot
-supported and motor power managed safely. Only proceed to supervised
-balancing when the gates in [architecture.md](architecture.md) are satisfied.
-
-No final PPO checkpoint, measured Uno runtime or successful physical
-balancing is claimed by this document.
+Record compiled flash and SRAM use, inference latency and worst observed
+duration of the complete sensor-to-command cycle. Compare the latter with
+the 10 ms target. Test reset and fault behavior separately using the
+[physical trial checklist](architecture.md#before-physical-trials).
 
 ### References
 
