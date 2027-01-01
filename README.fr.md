@@ -23,9 +23,7 @@
 ---
 
 <div align="center">
-  <img src="docs/images/robot-cad.png" width="560" alt="Conception préliminaire du robot" />
-  <br/>
-  <em>Conception préliminaire du robot</em>
+  <img width="2560" height="1440" alt="elf-Balancing Robot With PPO" src="https://github.com/user-attachments/assets/3dd6ca5a-b3d9-40b9-9304-e7c8483d9fce" />
 </div>
 
 ---
