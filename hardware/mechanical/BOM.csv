@@ -1,0 +1,17 @@
+Item,Quantity,Nominal dimensions mm,Status
+Deck set,1,4 plates 80 x 150 x 4,DXF profiles supplied
+Saddle,2,37 bore upper half,Fit and load test required
+Cap,2,37 bore lower half,Fit and load test required
+Rod,4,M4 x 231,Trim to actual nuts and washers
+Rod nuts,8,M4,Select locking method
+Spacer,4,OD8 ID4.4 length19.5,Lower gap
+Spacer,4,OD8 ID4.4 length80.5,Middle gap
+Spacer,4,OD8 ID4.4 length104,Upper gap
+Clamp bolts,4,M3 x 50,Check thread engagement
+Clamp nuts,4,M3,Check locking method
+Strap,2,12 wide,Length and buckle TBD
+Gearmotor with encoder,2,37 diameter x 60,Confirm encoder and shaft
+Wheel and hub,2,100 diameter x 26,Confirm shaft coupling
+IMU,1,20 x 20 x 5,Reference only
+Uno and driver carrier set,1,Measure actual boards,Mounts and insulation TBD
+Battery,1,40 x 110 x 35,Reference only
